@@ -1,0 +1,206 @@
+# Wazuh 4.12.0 single-node + Arkime v6 (capture & viewer)
+# Базируется на официальном wazuh-docker/single-node.
+# Изменения: OPENSEARCH_JAVA_OPTS=-Xms2g -Xmx2g у индексера,
+# монтирование /var/log/custom_soc.json в wazuh.manager, сервисы Arkime.
+services:
+  wazuh.manager:
+    image: wazuh/wazuh-manager:4.12.0
+    hostname: wazuh-sisnw
+    restart: always
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    environment:
+      - INDEXER_URL=https://wazuh.indexer:9200
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=SecretPassword
+      - FILEBEAT_SSL_VERIFICATION_MODE=full
+      - SSL_CERTIFICATE_AUTHORITIES=/etc/ssl/certs/root-ca.pem
+      - SSL_CERTIFICATE=/etc/ssl/certs/filebeat.pem
+      - SSL_KEY=/etc/ssl/certs/filebeat.key
+      - API_USERNAME=wazuh-wui
+      - API_PASSWORD=MyS3cr3tP4ssw0rd*
+    volumes:
+      - wazuh_api_configuration:/var/ossec/api/configuration
+      - wazuh_etc:/var/ossec/etc
+      - wazuh_logs:/var/ossec/logs
+      - wazuh_queue:/var/ossec/queue
+      - wazuh_var_multigroups:/var/ossec/var/multigroups
+      - wazuh_integrations:/var/ossec/integrations
+      - wazuh_active_response:/var/ossec/active-response/bin
+      - wazuh_wodles:/var/ossec/wodles
+      - filebeat_etc:/etc/filebeat
+      - filebeat_var:/var/lib/filebeat
+      - ./custom_soc.json:/var/log/custom_soc.json:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.manager.pem:/etc/ssl/certs/filebeat.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.manager-key.pem:/etc/ssl/certs/filebeat.key:ro
+      - ./config/wazuh_indexer_ssl_certs/root-ca-manager.pem:/etc/ssl/certs/root-ca.pem:ro
+    ports:
+      - "1514:1514"
+      - "1515:1515"
+      - "514:514/udp"
+      - "55000:55000"
+    networks:
+      soc_net:
+        ipv4_address: 192.168.164.10
+
+  wazuh.indexer:
+    image: wazuh/wazuh-indexer:4.12.0
+    hostname: wazuh.indexer
+    restart: always
+    ports:
+      - "9200:9200"
+    networks:
+      - soc_net
+    environment:
+      - "OPENSEARCH_JAVA_OPTS=-Xms2g -Xmx2g"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - wazuh-indexer-data:/var/lib/wazuh-indexer
+      - ./config/wazuh_indexer_ssl_certs:/usr/share/wazuh-indexer/certs
+      - ./config/wazuh_indexer/wazuh.indexer.yml:/usr/share/wazuh-indexer/opensearch.yml
+      - ./config/wazuh_indexer/internal_users.yml:/usr/share/wazuh-indexer/opensearch-security/internal_users.yml
+
+  wazuh.dashboard:
+    image: wazuh/wazuh-dashboard:4.12.0
+    hostname: wazuh.dashboard
+    restart: always
+    ports:
+      - 5601:5601
+    networks:
+      - soc_net
+    environment:
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=SecretPassword
+      - WAZUH_API_URL=https://wazuh.manager
+      - DASHBOARD_USERNAME=kibanaserver
+      - DASHBOARD_PASSWORD=kibanaserver
+      - API_USERNAME=wazuh-wui
+      - API_PASSWORD=MyS3cr3tP4ssw0rd*
+    volumes:
+      - ./config/wazuh_dashboard/wazuh.yml:/usr/share/wazuh-dashboard/data/wazuh/config/wazuh.yml
+      - ./config/wazuh_dashboard/opensearch_dashboards.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml
+      - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/usr/share/wazuh-dashboard/certs/root-ca.pem
+      - ./config/wazuh_indexer_ssl_certs/wazuh.dashboard.pem:/usr/share/wazuh-dashboard/certs/wazuh-dashboard.pem
+      - ./config/wazuh_indexer_ssl_certs/wazuh.dashboard-key.pem:/usr/share/wazuh-dashboard/certs/wazuh-dashboard-key.pem
+
+  # ---------- Arkime ----------
+  arkime-volinit:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-volinit
+    user: root
+    volumes:
+      - arkime_etc:/opt/arkime/etc
+      - arkime_pcap:/opt/arkime/raw
+    command: sh -c 'chown -R nobody:daemon /opt/arkime/raw /opt/arkime/etc'
+
+  arkime-db-init:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-db-init
+    network_mode: host
+    user: root
+    restart: "no"
+    command: /opt/arkime/bin/docker.sh db.pl --insecure --wait-for-db https://localhost:9200 -- https://localhost:9200 init
+    environment:
+      - ARKIME__elasticsearch=https://localhost:9200
+      - ARKIME__elasticsearchBasicAuth=admin:SecretPassword
+    depends_on:
+      - wazuh.indexer
+
+  arkime-capture:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-capture
+    network_mode: host
+    user: root
+    stop_grace_period: 60s
+    restart: unless-stopped
+    command: /opt/arkime/bin/docker.sh capture --insecure --wait-for-db https://localhost:9200 --
+    environment:
+      - ARKIME__interface=eth0
+      - ARKIME__dropUser=nobody
+      - ARKIME__elasticsearch=https://localhost:9200
+      - ARKIME__elasticsearchBasicAuth=admin:SecretPassword
+    volumes:
+      - arkime_etc:/opt/arkime/etc
+      - arkime_pcap:/opt/arkime/raw
+    depends_on:
+      arkime-db-init:
+        condition: service_completed_successfully
+      arkime-volinit:
+        condition: service_completed_successfully
+
+  arkime-viewer:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-viewer
+    network_mode: host
+    user: root
+    restart: unless-stopped
+    command: /opt/arkime/bin/docker.sh viewer --insecure --wait-for-db https://localhost:9200 --add-admin --
+    environment:
+      - ARKIME__viewPort=8005
+      - ARKIME__dropUser=nobody
+      - ARKIME__elasticsearch=https://localhost:9200
+      - ARKIME__elasticsearchBasicAuth=admin:SecretPassword
+    volumes:
+      - arkime_etc:/opt/arkime/etc
+      - arkime_pcap:/opt/arkime/raw
+    depends_on:
+      arkime-db-init:
+        condition: service_completed_successfully
+
+  # ---------- Агент KSB-IB-03 (как в рабочем стенде) ----------
+  wazuh.agent-01:
+    image: ubuntu:22.04
+    container_name: wazuh-agent-01
+    hostname: KSB-IB-03
+    restart: unless-stopped
+    depends_on:
+      - wazuh.manager
+    networks:
+      soc_net:
+        ipv4_address: 192.168.164.29
+    entrypoint: >
+      bash -c "
+        apt-get update -qq &&
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl gnupg &&
+        mkdir -p /etc/apt/keyrings &&
+        curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --batch --yes --dearmor -o /etc/apt/keyrings/wazuh.gpg &&
+        echo 'deb [signed-by=/etc/apt/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main' > /etc/apt/sources.list.d/wazuh.list &&
+        apt-get update -qq &&
+        DEBIAN_FRONTEND=noninteractive WAZUH_MANAGER=192.168.164.10 apt-get install -y -qq wazuh-agent=4.12.0-1 &&
+        /var/ossec/bin/agent-auth -m 192.168.164.10 &&
+        /var/ossec/bin/wazuh-control start &&
+        tail -f /dev/null"
+
+volumes:
+  wazuh_api_configuration:
+  wazuh_etc:
+  wazuh_logs:
+  wazuh_queue:
+  wazuh_var_multigroups:
+  wazuh_integrations:
+  wazuh_active_response:
+  wazuh_wodles:
+  filebeat_etc:
+  filebeat_var:
+  wazuh-indexer-data:
+  arkime_etc:
+  arkime_pcap:
+
+networks:
+  soc_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.164.0/24
+          gateway: 192.168.164.1

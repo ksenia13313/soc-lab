@@ -1,0 +1,8 @@
+{
+  "browser": {
+    "launchOptions": {
+      "ignoreHTTPSErrors": true,
+      "args": ["--ignore-certificate-errors"]
+    }
+  }
+}

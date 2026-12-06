@@ -1,0 +1,55 @@
+<group name="custom_soc_scenarios,">
+  <!-- СЦЕНАРИЙ 1: Подбор пароля к учетной записи (Event 4625) -->
+  <rule id="101001" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="win.system.eventID">^4625$</field>
+    <description>Неудачная попытка входа в домен для учетной записи $(win.eventdata.targetUserName) с IP $(win.eventdata.ipAddress)</description>
+  </rule>
+  <rule id="101002" level="10" frequency="6" timeframe="60">
+    <if_matched_sid>101001</if_matched_sid>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <description>СЦЕНАРИЙ 1: Подбор пароля (Brute-force) к учетной записи $(win.eventdata.targetUserName) с IP $(win.eventdata.ipAddress)</description>
+  </rule>
+
+  <!-- СЦЕНАРИЙ 2: Аномальный исходящий сетевой трафик (Arkime) -->
+  <rule id="102001" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="source.ip">192.168.164.146</field>
+    <description>Arkime: Исходящая сетевая сессия с узла $(source.ip)</description>
+  </rule>
+  <rule id="102002" level="10">
+    <if_sid>102001</if_sid>
+    <field name="network.bytes">^[5-9]\d{8}|^\d{10,}</field>
+    <description>СЦЕНАРИЙ 2: Аномальный исходящий сетевой трафик с узла $(source.ip) на $(destination.ip):$(destination.port)</description>
+  </rule>
+  <rule id="102003" level="12">
+    <if_sid>102002</if_sid>
+    <field name="network.bytes">^[2-9]\d{9}|^\d{11,}</field>
+    <description>СЦЕНАРИЙ 2 (КРИТИЧНО): Аномальный исходящий трафик с $(source.ip), передано $(network.bytes) байт</description>
+  </rule>
+
+  <!-- СЦЕНАРИЙ 3: Доступ к персональным данным в нерабочее время (Event 4663) -->
+  <rule id="103001" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="win.system.eventID">^4663$</field>
+    <field name="win.eventdata.objectName">borrowers_pdn|personal_data</field>
+    <description>СЦЕНАРИЙ 3: Доступ к ПДн заемщиков ($(win.eventdata.objectName)) в нерабочее время пользователем $(win.eventdata.subjectUserName)</description>
+  </rule>
+
+  <!-- СЦЕНАРИЙ 4: Срабатывание шифровальщика (Syslog KSC) -->
+  <rule id="104001" level="14">
+    <decoded_as>json</decoded_as>
+    <field name="ksc.event_type">GNRL_EV_VIRUS_FOUND</field>
+    <field name="ksc.malware_family">Ransom|LockBit|WannaCry</field>
+    <description>СЦЕНАРИЙ 4: Обнаружен шифровальщик $(ksc.malware_family) на узле $(agent.ip), файл $(ksc.file_path). Инициирована изоляция узла</description>
+  </rule>
+
+  <!-- СЦЕНАРИЙ 5: Действия привилегированного пользователя в СУБД/учетной системе -->
+  <rule id="105001" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="db.action">DELETE|UPDATE</field>
+    <field name="db.table">loan_contracts|payment_transactions</field>
+    <field name="db.user_role">admin|dba</field>
+    <description>СЦЕНАРИЙ 5: Привилегированный пользователь $(db.user) выполнил $(db.action) в таблице $(db.table) (ID записи: $(db.record_id))</description>
+  </rule>
+</group>

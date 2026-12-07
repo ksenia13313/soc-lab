@@ -1,0 +1,19 @@
+=== 2026-12-07T23:31:01Z 2.4 verify: sec_admin INSERT+DELETE+UPDATE on loan_contracts ===
+INSERT 0 1
+INSERT 0 1
+DELETE 1
+UPDATE 7
+=== remaining rows ===
+ id | contract_no  |  status  
+----+--------------+----------
+  1 | LN-2026-0001 | closed
+  4 | LN-2026-0004 | archived
+  6 | LN-UPD-47373 | closed
+  8 | LN-UPD-62218 | closed
+ 10 | LN-UPD-93624 | closed
+ 12 | LN-UPD-9777  | closed
+ 14 | LN-UPD-26086 | closed
+ 16 | LN-UPD-403   | closed
+ 18 | LN-UPD-39327 | closed
+(9 rows)
+

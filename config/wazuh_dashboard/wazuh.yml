@@ -1,10 +1,4 @@
 hosts:
-  - wazuh.manager:
-      url: https://wazuh.manager
-      port: 55000
-      username: admin
-      password: SecretPassword
-hosts:
   - 1513629884013:
       url: https://wazuh.manager
       port: 55000

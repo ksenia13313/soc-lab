@@ -98,6 +98,123 @@ services:
       - wazuh.indexer:wazuh.indexer
       - wazuh.manager:wazuh.manager
 
+  # ---------- Arkime (capture & viewer) ----------
+  # Arkime indexes its sessions into the same Wazuh indexer endpoint that the rest
+  # of the stack uses (ARKIME_ES_* come from .env — credentials are NOT hardcoded).
+  arkime-volinit:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-volinit
+    user: root
+    restart: "no"
+    volumes:
+      - arkime_etc:/opt/arkime/etc
+      - arkime_pcap:/opt/arkime/raw
+    command: sh -c 'chown -R nobody:daemon /opt/arkime/raw /opt/arkime/etc'
+
+  arkime-db-init:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-db-init
+    user: root
+    restart: "no"
+    # docker.sh only applies its own --insecure to --wait-for-db/--db/--add-admin.
+    # db.pl wants "<opts> <esurl> <command>", so --insecure must precede the url and
+    # be passed after "--" where docker.sh forwards args to db.pl unchanged.
+    command: /opt/arkime/bin/docker.sh db.pl --insecure --wait-for-db ${ARKIME_ES_URL} -- --insecure ${ARKIME_ES_URL} init --ifneeded
+    environment:
+      - ARKIME__elasticsearch=${ARKIME_ES_URL}
+      - ARKIME__elasticsearchBasicAuth=${ARKIME_ES_USER}:${ARKIME_ES_PASSWORD}
+    depends_on:
+      - wazuh.indexer
+
+  arkime-capture:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-capture
+    # Host networking is REQUIRED here: a bridge-networked AF_PACKET sniffer only
+    # sees its own veth, not other containers' unicast. On the host we sniff eth0,
+    # where the (SNAT'd) outbound packets to 185.220.101.45 actually leave.
+    network_mode: host
+    # Host mode bypasses Docker DNS, so resolve the indexer name to its published
+    # host port (127.0.0.1:9200) to keep the same ARKIME_ES_URL as the other services.
+    extra_hosts:
+      - "wazuh.indexer:127.0.0.1"
+    user: root
+    stop_grace_period: 60s
+    restart: unless-stopped
+    # capture needs NET_ADMIN/NET_RAW to bring the interface up / set promiscuous
+    # and open the AF_PACKET socket; memlock avoids the mlockall() warning.
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_NICE
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    # --insecure before "--" makes docker.sh's --wait-for-db curl skip TLS verify;
+    # --insecure after "--" is passed to the capture binary itself (self-signed cert).
+    command: /opt/arkime/bin/docker.sh capture --insecure --wait-for-db ${ARKIME_ES_URL} -- --insecure
+    environment:
+      - ARKIME__interface=${ARKIME_INTERFACE:-eth0}
+      - ARKIME__authMode=anonymous
+      - ARKIME__dropUser=nobody
+      - ARKIME__elasticsearch=${ARKIME_ES_URL}
+      - ARKIME__elasticsearchBasicAuth=${ARKIME_ES_USER}:${ARKIME_ES_PASSWORD}
+    volumes:
+      - arkime_etc:/opt/arkime/etc
+      - arkime_pcap:/opt/arkime/raw
+    depends_on:
+      arkime-db-init:
+        condition: service_completed_successfully
+      arkime-volinit:
+        condition: service_completed_successfully
+
+  arkime-viewer:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: arkime-viewer
+    user: root
+    restart: unless-stopped
+    ports:
+      - "8005:8005"
+    # --insecure after "--" reaches the viewer process (self-signed cert).
+    command: /opt/arkime/bin/docker.sh viewer --insecure --wait-for-db ${ARKIME_ES_URL} --add-admin -- --insecure
+    environment:
+      - ARKIME__viewPort=8005
+      - ARKIME__authMode=anonymous
+      - ARKIME__dropUser=nobody
+      - ARKIME__elasticsearch=${ARKIME_ES_URL}
+      - ARKIME__elasticsearchBasicAuth=${ARKIME_ES_USER}:${ARKIME_ES_PASSWORD}
+    volumes:
+      - arkime_etc:/opt/arkime/etc
+      - arkime_pcap:/opt/arkime/raw
+    depends_on:
+      arkime-db-init:
+        condition: service_completed_successfully
+      arkime-volinit:
+        condition: service_completed_successfully
+
+  # ---------- Agent KSB-IB-03 ----------
+  wazuh.agent-01:
+    image: ubuntu:22.04
+    container_name: wazuh-agent-01
+    hostname: KSB-IB-03
+    restart: unless-stopped
+    depends_on:
+      - wazuh.manager
+    volumes:
+      - wazuh-agent-etc:/var/ossec/etc
+    entrypoint: >
+      bash -c "
+        apt-get update -qq &&
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl gnupg &&
+        mkdir -p /etc/apt/keyrings &&
+        curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --batch --yes --dearmor -o /etc/apt/keyrings/wazuh.gpg &&
+        echo 'deb [signed-by=/etc/apt/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main' > /etc/apt/sources.list.d/wazuh.list &&
+        apt-get update -qq &&
+        DEBIAN_FRONTEND=noninteractive WAZUH_MANAGER=wazuh.manager apt-get install -y -qq wazuh-agent=4.12.0-1 &&
+        if [ -s /var/ossec/etc/client.keys ]; then echo 'client.keys present, skipping registration'; else /var/ossec/bin/agent-auth -m wazuh.manager; fi &&
+        /var/ossec/bin/wazuh-control start &&
+        tail -f /dev/null"
+
 volumes:
   wazuh_api_configuration:
   wazuh_etc:
@@ -113,3 +230,6 @@ volumes:
   wazuh-indexer-data:
   wazuh-dashboard-config:
   wazuh-dashboard-custom:
+  arkime_etc:
+  arkime_pcap:
+  wazuh-agent-etc:

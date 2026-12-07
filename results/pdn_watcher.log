@@ -1,0 +1,15 @@
+[pdn-watch] started on /root/pdn/borrowers_pdn_2026.xlsx
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:16:32Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:16:32Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:16:38Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:16:38Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:31:37Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:31:37Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:32:13Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:32:13Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:32:48Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:32:48Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:33:24Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:33:24Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:33:59Z'}
+[pdn-watch] emit {'pdn': {'file': '/root/pdn/borrowers_pdn_2026.xlsx', 'user': 'root', 'action': 'read'}, 'ts': '2026-12-07T23:33:59Z'}

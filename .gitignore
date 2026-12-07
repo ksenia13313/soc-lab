@@ -1,1 +1,7 @@
 custom_soc.json
+
+# Secrets / local-only files (must not be committed)
+.env
+wazuh-docker/single-node/.env
+wazuh-docker/single-node/config/wazuh_dashboard/wazuh.yml
+config/wazuh_dashboard/wazuh.yml

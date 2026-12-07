@@ -1,0 +1,43 @@
+<!-- Local rules -->
+
+<!-- Modify it at your will. -->
+<!-- Copyright (C) 2015, Wazuh Inc. -->
+
+<!-- Example -->
+<group name="local,syslog,sshd,">
+
+  <!--
+  Dec 10 01:02:02 host sshd[1234]: Failed none for root from 1.1.1.1 port 1066 ssh2
+  -->
+  <rule id="100001" level="5">
+    <if_sid>5716</if_sid>
+    <srcip>1.1.1.1</srcip>
+    <description>sshd: authentication failed from IP 1.1.1.1.</description>
+    <group>authentication_failed,pci_dss_10.2.4,pci_dss_10.2.5,</group>
+  </rule>
+
+</group>
+
+<group name="custom_soc,suricata,tor,">
+  <rule id="102003" level="12" overwrite="yes">
+    <if_sid>86601,102002</if_sid>
+    <field name="dest_ip">185\.220\.101\.45</field>
+    <description>Разведочный запрос на Tor-выходной узел 185.220.101.45 (Suricata: KSB-IB-03)</description>
+  </rule>
+</group>
+
+<group name="custom_soc,ransomware,">
+  <rule id="104003" level="12">
+    <if_sid>554</if_sid>
+    <field name="file">\.locked$</field>
+    <description>SOC: Ransomware - создан файл .locked: $(file)</description>
+    <group>custom_soc,ransomware,fim,</group>
+  </rule>
+</group>
+<group name="custom_soc,active_response,">
+  <rule id="104006" level="7">
+    <match>ransom-block</match>
+    <description>SOC: Active Response ransom-block event: $(log)</description>
+    <group>custom_soc,active_response,</group>
+  </rule>
+</group>

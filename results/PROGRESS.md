@@ -78,14 +78,14 @@
 - [x] **2a.4. КОНТРОЛЬНАЯ ТОЧКА** — сводка min/медиана/max в `results/RESULTS.md` (раздел 2a.4).
 
 ### Этап 3. results/RESULTS.md
-- [ ] 3.1. Таблица по каждому тесту (сценарий, MITRE, команда, время запуска UTC, rule.id/level, id алерта, время алерта, время обнаружения, реальное/модельное).
-- [ ] 3.2. Инструкция по скриншотам (URL, фильтр/запрос, поля, нумерация под рисунки).
-- [ ] 3.3. Список того, что НЕ удалось сделать по-настоящему и почему.
+- [x] 3.1. Сводная таблица — `results/RESULTS.md` (раздел 3.1).
+- [x] 3.2. Инструкция по скриншотам — `results/RESULTS.md` (раздел 3.2: KQL-запросы, команда счётчиков, MITRE-вкладка).
+- [x] 3.3. Список того, что НЕ удалось/упрощения — `results/RESULTS.md` (раздел 3.3).
 
 ### Этап 4. Передача результатов
-- [ ] 4.1. Структура `results/` (RESULTS.md; timing.csv и timeline.log; rules/; logs/; changes.md).
-- [ ] 4.2. Коммит и пуш ветки `soc-chapter3-results` (без секретов).
-- [ ] 4.3. Итоговая сводка в чате; подтверждение ветки; контейнеры не останавливать.
+- [x] 4.1. Структура `results/`: RESULTS.md, PROGRESS.md, changes.md, detection_log.json, psql_2.4.log, pgaudit_shipper.log, pdn_watcher.log, arkime_stats.md, backups/. Скрипты — `scripts/`.
+- [x] 4.2. Коммит и пуш ветки `soc-chapter3-results`: commit `3044614`, pushed to origin (new branch).
+- [x] 4.3. Итоговая сводка — в `results/RESULTS.md` (раздел 4.3) и в чате; контейнеры не останавливаются.
 
 ## Открытые проблемы
 - ✅ РЕШЕНО: Arkime (`arkime-capture`,`arkime-viewer`, `network_mode: host`, viewer :8005) и агент (`wazuh-agent-01`, hostname KSB-IB-03) подняты ОТДЕЛЬНЫМИ контейнерами (вне `single-node` compose). Viewer 8005→302, API анонимно, PCAP пишется.

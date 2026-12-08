@@ -1,0 +1,100 @@
+<!-- Local rules -->
+
+<!-- Modify it at your will. -->
+<!-- Copyright (C) 2015, Wazuh Inc. -->
+
+<!-- Example -->
+<group name="local,syslog,sshd,">
+
+  <!--
+  Dec 10 01:02:02 host sshd[1234]: Failed none for root from 1.1.1.1 port 1066 ssh2
+  -->
+  <rule id="100001" level="5">
+    <if_sid>5716</if_sid>
+    <srcip>1.1.1.1</srcip>
+    <description>sshd: authentication failed from IP 1.1.1.1.</description>
+    <group>authentication_failed,pci_dss_10.2.4,pci_dss_10.2.5,</group>
+  </rule>
+
+</group>
+
+<group name="custom_soc,suricata,tor,">
+  <rule id="106001" level="12" overwrite="yes">
+    <if_sid>86601,102002</if_sid>
+    <field name="dest_ip">185\.220\.101\.45</field>
+    <description>Разведочный запрос на Tor-выходной узел 185.220.101.45 (Suricata: KSB-IB-03)</description>
+  </rule>
+</group>
+
+<group name="custom_soc,ransomware,">
+  <rule id="106002" level="12">
+    <if_sid>554</if_sid>
+    <field name="file">\.locked$</field>
+    <description>SOC: Ransomware - создан файл .locked: $(file)</description>
+    <group>custom_soc,ransomware,fim,</group>
+  </rule>
+</group>
+<group name="custom_soc,active_response,">
+  <rule id="106003" level="10">
+    <match>ransom-block: add</match>
+    <description>SOC: Active Response ransom-block - host blocked (185.220.101.45)</description>
+    <group>custom_soc,active_response,ransom_block,</group>
+  </rule>
+  <rule id="106004" level="5">
+    <match>ransom-block: delete</match>
+    <description>SOC: Active Response ransom-block - host unblocked (185.220.101.45)</description>
+    <group>custom_soc,active_response,ransom_block,</group>
+  </rule>
+</group>
+
+<group name="custom_soc,ssh_bruteforce,">
+  <rule id="106005" level="12" frequency="5" timeframe="60">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_user />
+    <description>SOC: SSH brute-force against user $(dstuser) from $(srcip) (KSB-IB-03)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>custom_soc,ssh_bruteforce,</group>
+  </rule>
+  <rule id="106006" level="13" frequency="20" timeframe="300">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_source_ip />
+    <description>SOC: Massive SSH brute-force from $(srcip) (KSB-IB-03)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>custom_soc,ssh_bruteforce,</group>
+  </rule>
+</group>
+
+<group name="custom_soc,privileged_db,">
+  <rule id="106007" level="11">
+    <decoded_as>json</decoded_as>
+    <field name="db.action">DELETE</field>
+    <field name="db.table">loan_contracts</field>
+    <field name="db.user_role">sec_admin</field>
+    <description>SOC: Privileged DB user $(db.user_role) executed DELETE on table $(db.table) (KSB-IB-03)</description>
+    <mitre><id>T1565.001</id></mitre>
+    <group>custom_soc,privileged_db,</group>
+  </rule>
+  <rule id="106008" level="11">
+    <decoded_as>json</decoded_as>
+    <field name="db.action">UPDATE</field>
+    <field name="db.table">loan_contracts</field>
+    <field name="db.user_role">sec_admin</field>
+    <description>SOC: Privileged DB user $(db.user_role) executed UPDATE on table $(db.table) (KSB-IB-03)</description>
+    <mitre><id>T1565.001</id></mitre>
+    <group>custom_soc,privileged_db,</group>
+  </rule>
+</group>
+
+<group name="custom_soc,pdn_access,">
+  <rule id="106009" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="pdn.file">borrowers_pdn_2026\.xlsx</field>
+    <description>SOC: Access to personal-data file $(pdn.file) by $(pdn.user) outside working hours (KSB-IB-03)</description>
+    <time>18:00-09:00</time>
+    <group>custom_soc,pdn_access,</group>
+  </rule>
+</group>

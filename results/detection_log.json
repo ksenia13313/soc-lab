@@ -8,3 +8,9 @@
 {"scenario": "2.5", "action_time": "2026-12-07T23:32:48Z", "detect_time": "2026-12-07T23:32:49.902+0000", "ttd_sec": 0.57}
 {"scenario": "2.5", "action_time": "2026-12-07T23:33:23Z", "detect_time": "2026-12-07T23:33:25.943+0000", "ttd_sec": 1.05}
 {"scenario": "2.5", "action_time": "2026-12-07T23:33:59Z", "detect_time": "2026-12-07T23:33:59.976+0000", "ttd_sec": -0.36}
+{"scenario": "2.1", "action_time": "2026-12-07T23:49:18Z", "detect_time": "", "ttd_sec": null}
+{"scenario": "2.1", "action_time": "2026-12-08T00:04:43Z", "detect_time": "2026-12-08T00:05:59.837+0000", "ttd_sec": 75.42}
+{"scenario": "2.1", "action_time": "2026-12-08T00:06:34Z", "detect_time": "2026-12-08T00:07:51.950+0000", "ttd_sec": 76.19}
+{"scenario": "2.1", "action_time": "2026-12-08T00:08:26Z", "detect_time": "2026-12-08T00:09:44.052+0000", "ttd_sec": 77.82}
+{"scenario": "2.2", "action_time": "2026-12-08T00:10:17Z", "detect_time": "2026-12-08T00:10:17.880+0000", "ttd_sec": -0.69}
+{"scenario": "2.2", "action_time": "2026-12-08T00:10:53Z", "detect_time": "2026-12-08T00:10:53.368+0000", "ttd_sec": -0.25}
